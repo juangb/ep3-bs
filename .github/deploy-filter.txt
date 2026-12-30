@@ -1,0 +1,22 @@
+# rsync rules for deployments. "-" = never upload or delete, "P" = upload but never delete.
+- /.git/
+- /.github/
+- /docker/
+- /nginx/
+- .DS_Store
+- /public/setup.php
+# Server-only configuration
+- /config/init.php
+- /config/autoload/local.php
+# Runtime data
+- /data/backup/
+- /data/cache/
+- /data/log/
+- /data/mails/
+- /data/session/
+- /public/docs-client/upload/
+- /public/imgs-client/upload/
+# Customisations that may exist only on the server
+P /data/res/i18n-custom/**
+P /modulex/**
+P /public/*-client/**

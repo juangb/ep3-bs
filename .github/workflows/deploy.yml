@@ -1,0 +1,44 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'juangb/ep3-bs' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      REMOTE: croquet@ssh-croquet.alwaysdata.net
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs
+          cp public/.htaccess_original public/.htaccess
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519)
+          echo 'ssh-croquet.alwaysdata.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILFC808n0lKFAA1QsutTFWO+pNyuUo7I1FlCqLn60uO2' > ~/.ssh/known_hosts
+
+      - name: Upload
+        run: rsync -rlptz --delete-delay --filter='merge .github/deploy-filter.txt' ./ "$REMOTE:www/"
+
+      - name: Clear application cache
+        run: ssh "$REMOTE" "find www/data/cache -type f ! -name .gitignore -delete"
